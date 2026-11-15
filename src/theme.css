@@ -557,16 +557,7 @@ html[data-theme='dark'] .student-info__status.is-empty {
   color: var(--muted);
 }
 
-/* Footer credit strip only — keep brand purple/cyan footer intact */
-html[data-theme='dark'] .home-footer__credit {
-  background: var(--page-bg) !important;
-  border-color: var(--line) !important;
-  color: var(--muted) !important;
-}
-
-html[data-theme='dark'] .home-footer__credit a {
-  color: var(--accent-cyan) !important;
-}
+/* Developer ticker keeps its TV-style colors in both themes. */
 
 html[data-theme='dark'] .chart-card__badge {
   background: rgba(58, 215, 240, 0.14);

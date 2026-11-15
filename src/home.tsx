@@ -400,14 +400,49 @@ export default function Home() {
             />
           </div>
         </div>
-        <div className="home-footer__credit">
-          <a
-            href="https://bmi.edu.gh"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Bediako Memorial Institute
-          </a>
+        <div className="home-ticker" aria-label="Developer credit">
+          <div className="home-ticker__badge">Dev</div>
+          <div className="home-ticker__viewport">
+            <div className="home-ticker__track">
+              {[0, 1].map((copy) => (
+                <p className="home-ticker__copy" key={copy}>
+                  <span>
+                    Built with care by{' '}
+                    <strong>KD&amp;P Technologies</strong>
+                  </span>
+                  <span className="home-ticker__dot" aria-hidden="true">
+                    •
+                  </span>
+                  <span>
+                    Call{' '}
+                    <a href="tel:+233534866086">+233 53 486 6086</a>
+                  </span>
+                  <span className="home-ticker__dot" aria-hidden="true">
+                    •
+                  </span>
+                  <span>
+                    WhatsApp{' '}
+                    <a
+                      href="https://wa.me/233544797592"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
+                      +233 54 479 7592
+                    </a>
+                  </span>
+                  <span className="home-ticker__dot" aria-hidden="true">
+                    •
+                  </span>
+                  <span>
+                    Proudly supporting excellence in teaching and learning
+                  </span>
+                  <span className="home-ticker__dot" aria-hidden="true">
+                    •
+                  </span>
+                </p>
+              ))}
+            </div>
+          </div>
         </div>
       </footer>
     </main>

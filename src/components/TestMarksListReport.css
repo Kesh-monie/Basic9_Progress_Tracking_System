@@ -1,0 +1,98 @@
+.test-marks-report.progress-report {
+  min-height: 0 !important;
+  height: auto !important;
+  padding: 14mm 14mm 12mm;
+  display: block;
+}
+
+.test-marks-report__summary {
+  margin-top: 8px;
+}
+
+.test-marks-report__block {
+  margin-top: 10px;
+}
+
+.test-marks-report__block h2 {
+  margin: 0 0 8px;
+  font-size: 0.9rem;
+  font-weight: 800;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+}
+
+.test-marks-report__table {
+  font-size: 0.78rem;
+}
+
+.test-marks-report__table th,
+.test-marks-report__table td {
+  padding: 7px 6px;
+  vertical-align: middle;
+}
+
+.test-marks-report__table th:nth-child(1),
+.test-marks-report__table td:nth-child(1),
+.test-marks-report__table th:nth-child(5),
+.test-marks-report__table td:nth-child(5),
+.test-marks-report__table th:nth-child(6),
+.test-marks-report__table td:nth-child(6),
+.test-marks-report__table th:nth-child(7),
+.test-marks-report__table td:nth-child(7),
+.test-marks-report__table th:nth-child(8),
+.test-marks-report__table td:nth-child(8) {
+  text-align: center;
+  white-space: nowrap;
+}
+
+.test-marks-report .progress-report__signoff {
+  margin-top: 16px;
+  padding-top: 14px;
+}
+
+.test-marks-report .progress-report__footer-note {
+  margin-top: 8px;
+  font-size: 0.66rem;
+}
+
+@media print {
+  .test-marks-report.progress-report {
+    min-height: 0 !important;
+    height: auto !important;
+    border: none;
+    box-shadow: none;
+    overflow: visible !important;
+    page-break-inside: auto;
+    break-inside: auto;
+  }
+
+  .test-marks-report--break {
+    page-break-after: always;
+    break-after: page;
+  }
+
+  .test-marks-report__table {
+    font-size: 0.74rem;
+  }
+
+  .test-marks-report__table thead {
+    display: table-header-group;
+  }
+
+  .test-marks-report__table tr {
+    page-break-inside: avoid;
+    break-inside: avoid;
+  }
+
+  .test-marks-report__table th,
+  .test-marks-report__table td {
+    padding: 6px 5px;
+  }
+
+  .test-marks-report .progress-report__letterhead,
+  .test-marks-report__summary,
+  .test-marks-report .progress-report__signoff {
+    page-break-inside: avoid;
+    break-inside: avoid;
+  }
+}

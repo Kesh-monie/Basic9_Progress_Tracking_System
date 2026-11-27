@@ -16,6 +16,7 @@ import ReportDownloadModal from './components/ReportDownloadModal.tsx'
 import SubjectClassProgressReport from './components/SubjectClassProgressReport.tsx'
 import StudentAllSubjectsProgressReport from './components/StudentAllSubjectsProgressReport.tsx'
 import StudentResultSlip from './components/StudentResultSlip.tsx'
+import TestMarksListReport from './components/TestMarksListReport.tsx'
 import {
   PASS_MARK,
   PASS_NEAR,
@@ -44,6 +45,11 @@ import {
 } from './data/loadStudentResults.ts'
 import { friendlyError } from './lib/friendlyError.ts'
 import {
+  rowsFromDepartmentSubject,
+  rowsFromLiveStudents,
+  type TestMarksRow,
+} from './lib/testMarksList.ts'
+import {
   averageOf,
   formatScore,
   hasScore,
@@ -68,6 +74,7 @@ import overviewReportCss from './components/StudentProgressReport.css?raw'
 import overviewReportExtraCss from './components/OverviewReports.css?raw'
 import allSubjectsProgressCss from './components/StudentAllSubjectsProgressReport.css?raw'
 import resultSlipCss from './components/StudentResultSlip.css?raw'
+import testMarksListCss from './components/TestMarksListReport.css?raw'
 import './components/ReportDownloadModal.css'
 import './overview.css'
 
@@ -79,6 +86,16 @@ type ReportKind =
   | 'results'
   | 'student-result'
   | 'progress'
+  | 'test-marks'
+
+type TestMarksSheetPage = {
+  key: string
+  subjectName: string
+  subjectCode?: string
+  rows: TestMarksRow[]
+  staffName: string
+  staffRoleLabel: string
+}
 
 const FILTER_OPTIONS: { value: StudentFilter; label: string }[] = [
   { value: 'all', label: 'All Students' },
@@ -750,6 +767,59 @@ export default function Overview() {
           reportSection === 'all' ? true : student.section === reportSection,
         )
       : []
+
+  const testMarksSectionStudents = (
+    isDepartmentView ? deptStudents : students
+  ).filter((student) =>
+    reportSection === 'all' ? true : student.section === reportSection,
+  )
+
+  const selectedDeptAssessmentIndex = deptAssessments.findIndex(
+    (a) => a.id === reportAssessmentId,
+  )
+  const testMarksTestLabel = isDepartmentView
+    ? (selectedAssessment?.name ??
+      deptAssessments[deptAssessments.length - 1]?.name ??
+      'Test')
+    : classListTestLabel
+
+  const testMarksSheetPages: TestMarksSheetPage[] = (() => {
+    if (reportKind !== 'test-marks') return []
+
+    if (isDepartmentView) {
+      const assessmentIndex =
+        selectedDeptAssessmentIndex >= 0
+          ? selectedDeptAssessmentIndex
+          : Math.max(0, deptAssessments.length - 1)
+      return subjectsForGrid.map((subject) => ({
+        key: `subject-${subject.subjectId}`,
+        subjectName: subject.subject,
+        subjectCode: subject.code,
+        rows: rowsFromDepartmentSubject(
+          testMarksSectionStudents as DepartmentStudent[],
+          subject.subjectId,
+          assessmentIndex,
+        ),
+        staffName,
+        staffRoleLabel: 'Supervisor',
+      }))
+    }
+
+    return [
+      {
+        key: `subject-${activeSubjectId ?? 'current'}`,
+        subjectName: subjectLabel,
+        subjectCode: activeSubject?.code,
+        rows: rowsFromLiveStudents(
+          testMarksSectionStudents as typeof students,
+          classListTestIndex,
+        ),
+        staffName: reportTeacherName,
+        staffRoleLabel: 'Subject teacher',
+      },
+    ]
+  })()
+
   const reportFileBase =
     reportKind === 'results' || reportKind === 'student-result'
       ? `BMI-Results-${(selectedAssessment?.name ?? 'Assessment').replace(/\s+/g, '-')}-${
@@ -759,17 +829,43 @@ export default function Overview() {
         }-${yearLabel.replace(/\s+/g, '-')}`
       : reportKind === 'progress'
         ? `BMI-Student-Progress-${reportSectionLabel.replace(/\s+/g, '-')}-${yearLabel.replace(/\s+/g, '-')}`
-        : reportKind === 'class-list'
-          ? `BMI-${subjectLabel.replace(/\s+/g, '-')}-${classListTestLabel.replace(/\s+/g, '-')}-${reportSectionLabel.replace(/\s+/g, '-')}-${yearLabel.replace(/\s+/g, '-')}`
-          : isDepartmentView
-            ? `BMI-Department-Snapshot-${yearLabel.replace(/\s+/g, '-')}`
-            : `BMI-${subjectLabel.replace(/\s+/g, '-')}-${reportSectionLabel.replace(/\s+/g, '-')}-Class-Progress-${yearLabel.replace(/\s+/g, '-')}`
+        : reportKind === 'test-marks'
+          ? `BMI-Test-Marks-${testMarksTestLabel.replace(/\s+/g, '-')}-${
+              isDepartmentView ? 'All-Subjects' : subjectLabel.replace(/\s+/g, '-')
+            }-${reportSectionLabel.replace(/\s+/g, '-')}-${yearLabel.replace(/\s+/g, '-')}`
+          : reportKind === 'class-list'
+            ? `BMI-${subjectLabel.replace(/\s+/g, '-')}-${classListTestLabel.replace(/\s+/g, '-')}-${reportSectionLabel.replace(/\s+/g, '-')}-${yearLabel.replace(/\s+/g, '-')}`
+            : isDepartmentView
+              ? `BMI-Department-Snapshot-${yearLabel.replace(/\s+/g, '-')}`
+              : `BMI-${subjectLabel.replace(/\s+/g, '-')}-${reportSectionLabel.replace(/\s+/g, '-')}-Class-Progress-${yearLabel.replace(/\s+/g, '-')}`
 
   const openClassListModal = (action: 'print' | 'download') => {
     setReportKind('class-list')
     setReportAction(action)
     setDownloadError(null)
     if (testAverages.length > 0) {
+      const markedIndexes = testAverages
+        .map((t, i) => (t.hasMarks ? i : -1))
+        .filter((i) => i >= 0)
+      setClassListTestIndex(
+        markedIndexes.length > 0
+          ? markedIndexes[markedIndexes.length - 1]
+          : testAverages.length - 1,
+      )
+    }
+    setDownloadOpen(true)
+  }
+
+  const openTestMarksModal = (action: 'print' | 'download') => {
+    setReportKind('test-marks')
+    setReportAction(action)
+    setDownloadError(null)
+    setReportSection('all')
+    if (isDepartmentView) {
+      if (reportAssessmentId == null && deptAssessments.length > 0) {
+        setReportAssessmentId(deptAssessments[deptAssessments.length - 1].id)
+      }
+    } else if (testAverages.length > 0) {
       const markedIndexes = testAverages
         .map((t, i) => (t.hasMarks ? i : -1))
         .filter((i) => i >= 0)
@@ -835,6 +931,20 @@ export default function Overview() {
       setDownloadError('No students found for that section.')
       return
     }
+    if (reportKind === 'test-marks') {
+      if (isDepartmentView && deptAssessments.length === 0) {
+        setDownloadError('No tests available for this year yet.')
+        return
+      }
+      if (!isDepartmentView && testAverages.length === 0) {
+        setDownloadError('No tests available for this subject yet.')
+        return
+      }
+      if (testMarksSheetPages.length === 0) {
+        setDownloadError('No students found for that selection.')
+        return
+      }
+    }
     if (reportAction === 'print') {
       setDownloadOpen(false)
       const node = reportRef.current
@@ -858,7 +968,7 @@ export default function Overview() {
         node,
         reportFileBase,
         downloadFormat,
-        `${overviewReportCss}\n${overviewReportExtraCss}\n${resultSlipCss}\n${allSubjectsProgressCss}`,
+        `${overviewReportCss}\n${overviewReportExtraCss}\n${resultSlipCss}\n${allSubjectsProgressCss}\n${testMarksListCss}`,
       )
     } catch {
       setDownloadError(
@@ -915,6 +1025,7 @@ export default function Overview() {
     reportKind === 'results' || reportKind === 'student-result'
   const classListModal = reportKind === 'class-list'
   const progressModal = reportKind === 'progress'
+  const testMarksModal = reportKind === 'test-marks'
   const downloadModal = downloadOpen ? (
     <div className="no-print">
       <ReportDownloadModal
@@ -931,17 +1042,25 @@ export default function Overview() {
                 ? reportAction === 'print'
                   ? 'Print progress reports'
                   : 'Download progress reports'
-                : classListModal
+                : testMarksModal
                   ? reportAction === 'print'
-                    ? 'Print class progress list'
-                    : 'Save class progress list'
-                  : isDepartmentView
+                    ? isDepartmentView
+                      ? 'Print test marks (all subjects)'
+                      : 'Print test marks'
+                    : isDepartmentView
+                      ? 'Download test marks (all subjects)'
+                      : 'Download test marks'
+                  : classListModal
                     ? reportAction === 'print'
-                      ? 'Print department snapshot'
-                      : 'Save department snapshot'
-                    : reportAction === 'print'
                       ? 'Print class progress list'
                       : 'Save class progress list'
+                    : isDepartmentView
+                      ? reportAction === 'print'
+                        ? 'Print department snapshot'
+                        : 'Save department snapshot'
+                      : reportAction === 'print'
+                        ? 'Print class progress list'
+                        : 'Save class progress list'
         }
         description={
           reportKind === 'results'
@@ -950,13 +1069,17 @@ export default function Overview() {
               ? 'Choose which test result slip to prepare for this student.'
               : progressModal
                 ? 'Each student gets one progress report across all subjects. Choose all students or filter by section.'
-                : classListModal
-                  ? `Choose one test (with its resits) and the section for the ${subjectLabel} class list.`
-                  : isDepartmentView
-                    ? reportAction === 'print'
-                      ? 'Print the department snapshot for all subjects.'
-                      : 'Choose a file type for the department snapshot.'
-                    : `Choose options for the ${subjectLabel} class progress list.`
+                : testMarksModal
+                  ? isDepartmentView
+                    ? 'Choose one test and section. Marks print subject by subject — first sit, resit, best, and pass/resit status. Extra pages are used when needed.'
+                    : `Choose one test and section for ${subjectLabel}. The list shows first sit, resit, best mark, and pass/resit status across as many pages as needed.`
+                  : classListModal
+                    ? `Choose one test (with its resits) and the section for the ${subjectLabel} class list.`
+                    : isDepartmentView
+                      ? reportAction === 'print'
+                        ? 'Print the department snapshot for all subjects.'
+                        : 'Choose a file type for the department snapshot.'
+                      : `Choose options for the ${subjectLabel} class progress list.`
         }
         format={downloadFormat}
         onFormatChange={setDownloadFormat}
@@ -967,38 +1090,48 @@ export default function Overview() {
         confirmLabel={reportAction === 'print' ? 'Print' : 'Download'}
         showFormat={reportAction === 'download'}
         assessmentOptions={
-          resultsModal
+          resultsModal || (testMarksModal && isDepartmentView)
             ? assessmentOptions
-            : classListModal
+            : classListModal || (testMarksModal && !isDepartmentView)
               ? classListTestOptions
               : undefined
         }
         assessment={
-          resultsModal && reportAssessmentId != null
+          (resultsModal || (testMarksModal && isDepartmentView)) &&
+          reportAssessmentId != null
             ? String(reportAssessmentId)
-            : classListModal
+            : classListModal || (testMarksModal && !isDepartmentView)
               ? String(classListTestIndex)
               : undefined
         }
         onAssessmentChange={
-          resultsModal
+          resultsModal || (testMarksModal && isDepartmentView)
             ? (value) => setReportAssessmentId(Number(value))
-            : classListModal
+            : classListModal || (testMarksModal && !isDepartmentView)
               ? (value) => setClassListTestIndex(Number(value))
               : undefined
         }
         sectionOptions={
-          reportKind === 'results' || classListModal || progressModal
+          reportKind === 'results' ||
+          classListModal ||
+          progressModal ||
+          testMarksModal
             ? classSectionOptions
             : undefined
         }
         section={
-          reportKind === 'results' || classListModal || progressModal
+          reportKind === 'results' ||
+          classListModal ||
+          progressModal ||
+          testMarksModal
             ? reportSection
             : undefined
         }
         onSectionChange={
-          reportKind === 'results' || classListModal || progressModal
+          reportKind === 'results' ||
+          classListModal ||
+          progressModal ||
+          testMarksModal
             ? (value) => setReportSection(value as 'all' | SectionName)
             : undefined
         }
@@ -1043,6 +1176,28 @@ export default function Overview() {
               yearLabel={yearLabel}
               supervisorName={staffName}
               pageBreakAfter={index < progressReportStudents.length - 1}
+            />
+          ))}
+        </div>
+      ) : reportKind === 'test-marks' ? (
+        <div
+          className="overview__result-batch"
+          ref={(node) => {
+            reportRef.current = node
+          }}
+        >
+          {testMarksSheetPages.map((page, index) => (
+            <TestMarksListReport
+              key={page.key}
+              subjectName={page.subjectName}
+              subjectCode={page.subjectCode}
+              rows={page.rows}
+              testLabel={testMarksTestLabel}
+              yearLabel={yearLabel}
+              staffName={page.staffName}
+              staffRoleLabel={page.staffRoleLabel}
+              sectionLabel={reportSectionLabel}
+              pageBreakAfter={index < testMarksSheetPages.length - 1}
             />
           ))}
         </div>
@@ -1100,8 +1255,8 @@ export default function Overview() {
             <div>
               <p className="overview__report-bar-title">Official reports</p>
               <p className="overview__report-bar-lead">
-                Department snapshot, full student progress across all subjects,
-                or BECE-style results by test and section.
+                Department snapshot, test marks by subject, full student
+                progress, or BECE-style results by test and section.
               </p>
             </div>
             <div className="overview__report-bar-actions">
@@ -1118,6 +1273,26 @@ export default function Overview() {
                 onClick={() => openSnapshotModal('download')}
               >
                 Download snapshot
+              </button>
+              <button
+                type="button"
+                className="overview__quick-btn is-navy"
+                onClick={() => openTestMarksModal('print')}
+                disabled={
+                  deptAssessments.length === 0 || deptStudents.length === 0
+                }
+              >
+                Print test marks
+              </button>
+              <button
+                type="button"
+                className="overview__quick-btn is-navy"
+                onClick={() => openTestMarksModal('download')}
+                disabled={
+                  deptAssessments.length === 0 || deptStudents.length === 0
+                }
+              >
+                Download test marks
               </button>
               <button
                 type="button"
@@ -1621,11 +1796,27 @@ export default function Overview() {
           <div>
             <p className="overview__report-bar-title">Class progress report</p>
             <p className="overview__report-bar-lead">
-              Print or download every student&apos;s {subjectLabel} test
-              progress.
+              Print or download {subjectLabel} marks for a chosen test — first
+              sit, resit, best mark, and pass / needs-resit status.
             </p>
           </div>
           <div className="overview__report-bar-actions">
+            <button
+              type="button"
+              className="overview__quick-btn is-navy"
+              onClick={() => openTestMarksModal('print')}
+              disabled={testAverages.length === 0}
+            >
+              Print test marks
+            </button>
+            <button
+              type="button"
+              className="overview__quick-btn is-navy"
+              onClick={() => openTestMarksModal('download')}
+              disabled={testAverages.length === 0}
+            >
+              Download test marks
+            </button>
             <button
               type="button"
               className="overview__quick-btn"

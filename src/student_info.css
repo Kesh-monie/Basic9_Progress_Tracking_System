@@ -751,7 +751,7 @@ html[data-theme='dark'] .student-info__meta-item {
 .student-info__print-sheet.is-capturing {
   opacity: 1;
   z-index: 3000;
-  background: #fff;
+  background: #fffef9;
   padding: 12px;
   pointer-events: none;
   max-height: none;
@@ -844,13 +844,26 @@ html[data-theme='dark'] .student-info__meta-item {
   html,
   body,
   #root,
-  .student-info {
-    background: #fff !important;
+  .student-info,
+  .student-info__print-sheet {
+    background: #fffef9 !important;
     margin: 0 !important;
     padding: 0 !important;
     width: 100% !important;
     max-width: none !important;
     box-shadow: none !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  body::before {
+    content: '';
+    position: fixed !important;
+    inset: 0 !important;
+    background: #fffef9 !important;
+    z-index: 0 !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
   }
 
   .student-info__content {

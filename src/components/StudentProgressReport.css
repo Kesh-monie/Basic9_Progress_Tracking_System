@@ -448,6 +448,24 @@
     margin: 0;
   }
 
+  html,
+  body {
+    background: #fffef9 !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  /* Full-sheet cream including empty areas below short content. */
+  body::before {
+    content: '';
+    position: fixed !important;
+    inset: 0 !important;
+    background: #fffef9 !important;
+    z-index: 0 !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
   .report-print-underlay-live {
     position: fixed !important;
     inset: 0 !important;
@@ -479,8 +497,8 @@
     box-shadow: none;
     background: #fffef9 !important;
     overflow: visible !important;
-    -webkit-print-color-adjust: exact;
-    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
   }
 
   /* Body-level live underlay replaces in-report stamps while printing. */

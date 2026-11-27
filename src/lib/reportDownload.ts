@@ -243,6 +243,11 @@ export async function downloadPdfReport(node: HTMLElement, filename: string) {
 
   const pageWidth = pdf.internal.pageSize.getWidth()
   const pageHeight = pdf.internal.pageSize.getHeight()
+  const fillPaper = () => {
+    // Cream paper across the whole A4 sheet, including empty areas.
+    pdf.setFillColor(255, 254, 249)
+    pdf.rect(0, 0, pageWidth, pageHeight, 'F')
+  }
 
   for (let i = 0; i < pages.length; i += 1) {
     const canvas = await captureNode(pages[i], {
@@ -257,6 +262,7 @@ export async function downloadPdfReport(node: HTMLElement, filename: string) {
 
     // One A4 page per report sheet when it roughly fits; otherwise slice.
     if (imgHeight <= pageHeight + 0.8) {
+      fillPaper()
       pdf.addImage(img, 'JPEG', 0, 0, imgWidth, imgHeight)
       if (badgeDataUrl) stampBadgeOverlay(pdf, badgeDataUrl)
       continue
@@ -265,6 +271,7 @@ export async function downloadPdfReport(node: HTMLElement, filename: string) {
     const pageCount = Math.max(1, Math.ceil(imgHeight / pageHeight - 0.001))
     for (let page = 0; page < pageCount; page += 1) {
       if (page > 0) pdf.addPage()
+      fillPaper()
       const position = -page * pageHeight
       pdf.addImage(img, 'JPEG', 0, position, imgWidth, imgHeight)
       if (badgeDataUrl) stampBadgeOverlay(pdf, badgeDataUrl)

@@ -4,6 +4,13 @@
 }
 
 @media print {
+  html,
+  body {
+    background: #fffef9 !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
   .report-print-underlay-live {
     position: fixed !important;
     inset: 0 !important;
@@ -11,6 +18,7 @@
     place-items: center !important;
     z-index: 2147483647 !important;
     pointer-events: none !important;
+    background: transparent !important;
     -webkit-print-color-adjust: exact !important;
     print-color-adjust: exact !important;
   }
